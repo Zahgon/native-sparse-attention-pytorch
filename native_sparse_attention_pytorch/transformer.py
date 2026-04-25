@@ -66,27 +66,7 @@ class Attention(Module):
         causal = True,
         kv_heads = None
     ):
-        super().__init__()
-        self.norm = RMSNorm(dim)
-
-        self.heads = heads
-        kv_heads = default(kv_heads, heads)
-        dim_inner = heads * dim_head
-        dim_kv_inner = kv_heads * dim_head
-
-        self.kv_heads = kv_heads
-        self.causal = causal
-
-        self.rotary_embed = RotaryEmbedding(dim_head)
-
-        self.to_q = nn.Linear(dim, dim_inner, bias = False)
-        self.to_k = nn.Linear(dim, dim_kv_inner, bias = False)
-        self.to_v = nn.Linear(dim, dim_kv_inner, bias = False)
-
-        self.split_heads = Rearrange('b n (h d) -> b h n d', d = dim_head)
-        self.merge_heads = Rearrange('b h n d -> b n (h d)')
-
-        self.to_out = nn.Linear(dim_inner, dim, bias = False)
+        pass
 
     def forward(
         self,
@@ -125,53 +105,7 @@ class Transformer(Module):
             num_selected_blocks = 4,
         )
     ):
-        super().__init__()
-        assert at_most_one_of(use_flex_fine_selection, use_triton_fine_selection), 'either using flex or custom triton kernel for fine attn, but not both'
-
-        self.token_emb = nn.Embedding(num_tokens, dim)
-
-        if use_flex_sliding_window or use_flex_fine_selection:
-            assert exists(flex_attention), 'flex attention is not available on your current version of pytorch'
-
-        self.causal = causal
-
-        self.use_sparse_attn = use_sparse_attn
-        self.use_flex_sliding_window = use_sparse_attn & use_flex_sliding_window
-        self.use_flex_fine_selection = use_sparse_attn & use_flex_fine_selection
-
-        layers = []
-        for _ in range(depth):
-
-            if use_sparse_attn:
-                attn = SparseAttention(
-                    dim = dim,
-                    dim_head = dim_head,
-                    heads = heads,
-                    kv_heads = kv_heads,
-                    causal = causal,
-                    use_triton_kernel = use_triton_fine_selection,
-                    **sparse_attn_kwargs
-                )
-            else:
-                attn = Attention(
-                    dim = dim,
-                    dim_head = dim_head,
-                    heads = heads,
-                    causal = causal,
-                    kv_heads = kv_heads
-                )
-
-            ff = FeedForward(dim = dim, expansion_factor = ff_expansion_factor)
-
-            layers.append(ModuleList([attn, ff]))
-
-        self.attn_sliding_window_size = getattr(attn, 'sliding_window_size', None)
-        self.attn_fine_block_size = getattr(attn, 'selection_block_size', None)
-
-        self.layers = ModuleList(layers)
-
-        self.norm = RMSNorm(dim)
-        self.to_logits = Linear(dim, num_tokens, bias = False)
+        pass
  
     @torch.no_grad()
     def sample(

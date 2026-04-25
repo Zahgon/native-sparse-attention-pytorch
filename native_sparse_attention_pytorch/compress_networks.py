@@ -28,9 +28,7 @@ class ConvLinearCompress(Module):
         dim_head,
         compress_window_size
     ):
-        super().__init__()
-        self.heads = heads
-        self.conv = nn.Conv1d(heads * dim_head, heads * dim_head, compress_window_size, stride = compress_window_size, groups = heads)
+        pass
 
     def forward(
         self,
@@ -47,9 +45,7 @@ class AttentionPool(Module):
         dim_head,
         compress_window_size
     ):
-        super().__init__()
-        self.to_attn_logits = nn.Linear(dim_head, dim_head, bias = False)
-        self.to_attn_logits.weight.data.copy_(torch.eye(dim_head))
+        pass
 
     def forward(
         self,
@@ -68,17 +64,7 @@ class GroupedMLP(Module):
         heads,
         expand_factor = 1.,
     ):
-        super().__init__()
-
-        dim = dim_head * compress_window_size
-        dim_hidden = int(dim * expand_factor)
-        dim_out = dim_head
-
-        self.net = nn.Sequential(
-            Mix('b h w i -> b h w o', weight_shape = 'h i o', bias_shape = 'h o', h = heads, i = dim, o = dim_hidden),
-            nn.ReLU(),
-            Mix('b h w i -> b h w o', weight_shape = 'h i o', bias_shape = 'h o', h = heads, i = dim_hidden, o = dim_out),
-        )
+        pass
 
     def forward(
         self,
@@ -95,25 +81,7 @@ class SingleProjection(Module):
         compress_window_size,
         heads = 1
     ):
-        super().__init__()
-        dim = dim_head * compress_window_size
-        dim_out = dim_head
-
-        is_grouped = heads > 1
-
-        if not is_grouped:
-            self.compress = nn.Sequential(
-                Rearrange('b h w n d -> b h w (n d)'),
-                nn.Linear(dim, dim_out, bias = False)
-            )
-        else:
-            self.compress = Mix(
-                'b h w n i -> b h w o',
-                weight_shape = 'h i o',
-                h = heads,
-                i = dim_head,
-                o = dim_head
-            )
+        pass
 
     def forward(
         self,
@@ -125,16 +93,7 @@ class SingleProjection(Module):
 
 class SimpleMultiheadSelfAttention(Module):
     def __init__(self, dim, num_heads, dropout=0.0):
-        super().__init__()
-        assert dim % num_heads == 0, "Hidden dimension must be divisible by number of heads"
-        self.dim = dim
-        self.num_heads = num_heads
-        self.head_dim = dim // num_heads
-        self.q_proj = nn.Linear(dim, dim)
-        self.k_proj = nn.Linear(dim, dim)
-        self.v_proj = nn.Linear(dim, dim)
-        self.out_proj = nn.Linear(dim, dim)
-        self.attn_dropout_p = dropout
+        pass
 
     def forward(self, x):
         pass
@@ -142,11 +101,7 @@ class SimpleMultiheadSelfAttention(Module):
 class SimpleTransformerFeedForward(Module):
     def __init__(self, dim, hidden_dim, dropout=0.0):
         """Two-layer feed-forward network with GELU activation."""
-        super().__init__()
-        self.fc1 = nn.Linear(dim, hidden_dim)
-        self.fc2 = nn.Linear(hidden_dim, dim)
-        self.act = nn.GELU()
-        self.dropout = nn.Dropout(dropout)
+        pass
 
     def forward(self, x):
         pass
@@ -154,13 +109,7 @@ class SimpleTransformerFeedForward(Module):
 class SimpleTransformerLayer(Module):
     def __init__(self, dim, num_heads, ff_hidden_dim=None, dropout=0.0):
         """Single Transformer layer: RMSNorm + Multi-head attention + RMSNorm + FeedForward."""
-        super().__init__()
-        if ff_hidden_dim is None:
-            ff_hidden_dim = dim * 4
-        self.norm1 = nn.RMSNorm(dim)
-        self.norm2 = nn.RMSNorm(dim)
-        self.attn = SimpleMultiheadSelfAttention(dim, num_heads, dropout=dropout)
-        self.ff   = SimpleTransformerFeedForward(dim, ff_hidden_dim, dropout=dropout)
+        pass
 
     def forward(self, x):
         pass
@@ -176,11 +125,7 @@ class CompressTransformer(Module):
           ff_hidden_dim: hidden size of feed-forward network (defaults to 4*dim).
           dropout: dropout rate for attention weights and feed-forward (if any).
         """
-        super().__init__()
-        self.layers = nn.ModuleList([
-            SimpleTransformerLayer(dim, num_heads, ff_hidden_dim, dropout) for _ in range(num_layers)
-        ])
-        self.num_layers = num_layers
+        pass
 
     def forward(self, x):
         # x shape: [b, h, w, n, d]

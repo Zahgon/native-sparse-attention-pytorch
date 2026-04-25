@@ -22,7 +22,7 @@ def default(val, d):
     pass
 
 def divisible_by(num, den):
-    return (num % den) == 0
+    pass
 
 def round_up_multiple(n, mult):
     pass
