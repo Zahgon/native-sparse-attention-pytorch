@@ -9,10 +9,10 @@ from einops.layers.torch import EinMix as Mix, Rearrange
 # helpers
 
 def exists(v):
-    return v is not None
+    pass
 
 def default(v, d):
-    return v if exists(v) else d
+    pass
 
 # start accumulating some types of compression networks
 
@@ -37,11 +37,7 @@ class ConvLinearCompress(Module):
         kv # Float['b h w n d']
     ):
 
-        kv = rearrange(kv, 'b h w n d -> b (h d) (w n)')
-
-        compressed = self.conv(kv)
-
-        return rearrange(compressed, 'b (h d) n -> b h n d', h = self.heads)
+        pass
 
 # attention pool used by enformer, deepmind's genetic attention network
 
@@ -60,13 +56,7 @@ class AttentionPool(Module):
         kv
     ):
 
-        attn_logits = self.to_attn_logits(kv)
-
-        attn = attn_logits.softmax(dim = -2)
-
-        compressed = einsum(kv, attn, 'b h w n d, b h w n d -> b h w d')
-
-        return compressed
+        pass
 
 # mlp per head
 
@@ -94,11 +84,7 @@ class GroupedMLP(Module):
         self,
         kv
     ):
-        kv = rearrange(kv, 'b h w n d -> b h w (n d)')
-
-        compressed = self.net(kv)
-
-        return compressed
+        pass
 
 # single projection "mlp"
 
@@ -133,7 +119,7 @@ class SingleProjection(Module):
         self,
         kv
     ):
-        return self.compress(kv)
+        pass
 
 # simple transformer compressor, pull requested by Eric Pasewark
 
@@ -151,22 +137,7 @@ class SimpleMultiheadSelfAttention(Module):
         self.attn_dropout_p = dropout
 
     def forward(self, x):
-        B, L, D = x.shape 
-        q = self.q_proj(x)  # (B, L, D)
-        k = self.k_proj(x)  # (B, L, D)
-        v = self.v_proj(x)  # (B, L, D)
-        q = q.view(B, L, self.num_heads, self.head_dim).transpose(1, 2)  # -> (B, num_heads, L, head_dim)
-        k = k.view(B, L, self.num_heads, self.head_dim).transpose(1, 2)  # -> (B, num_heads, L, head_dim)
-        v = v.view(B, L, self.num_heads, self.head_dim).transpose(1, 2)  # -> (B, num_heads, L, head_dim)
-
-        attn_out = F.scaled_dot_product_attention(
-            q, k, v,
-            attn_mask=None,
-            dropout_p=self.attn_dropout_p if self.training else 0.0,
-            is_causal=False
-        )
-        attn_out = attn_out.transpose(1, 2).reshape(B, L, D)
-        return self.out_proj(attn_out)
+        pass
 
 class SimpleTransformerFeedForward(Module):
     def __init__(self, dim, hidden_dim, dropout=0.0):
@@ -178,11 +149,7 @@ class SimpleTransformerFeedForward(Module):
         self.dropout = nn.Dropout(dropout)
 
     def forward(self, x):
-        out = self.act(self.fc1(x))
-        out = self.dropout(out)
-        out = self.fc2(out)
-        out = self.dropout(out)
-        return out
+        pass
 
 class SimpleTransformerLayer(Module):
     def __init__(self, dim, num_heads, ff_hidden_dim=None, dropout=0.0):
@@ -196,11 +163,7 @@ class SimpleTransformerLayer(Module):
         self.ff   = SimpleTransformerFeedForward(dim, ff_hidden_dim, dropout=dropout)
 
     def forward(self, x):
-        a = self.attn(self.norm1(x))
-        x = x + a
-        f = self.ff(self.norm2(x))
-        x = x + f
-        return x
+        pass
 
 class CompressTransformer(Module):
     def __init__(self, num_layers, dim, num_heads, ff_hidden_dim=None, dropout=0.0):
@@ -221,27 +184,4 @@ class CompressTransformer(Module):
 
     def forward(self, x):
         # x shape: [b, h, w, n, d]
-        b, h, w, n, d = x.shape
-
-        # Flatten so each window is treated like a batch element: [b*w, n, h*d]
-        inp = x.permute(0, 2, 3, 1, 4).contiguous()
-        inp = inp.view(b*w, n, h*d)
-
-        for i in range(self.num_layers - 1):
-            inp = self.layers[i](inp)
-
-        last_layer = self.layers[-1]
-
-        a = last_layer.attn(last_layer.norm1(inp))
-        inp = inp + a
-
-        # Extract the last token along the 'n' dimension
-        last_token = inp[:, -1].unsqueeze(1)  # (bw, 1, hd)
-
-        normed = last_layer.norm2(last_token)
-        ff_out = last_layer.ff(normed)
-        last_token = last_token + ff_out
-
-        last_token = last_token.squeeze(1).view(b, w, h, d).permute(0, 2, 1, 3)
-
-        return last_token
+        pass

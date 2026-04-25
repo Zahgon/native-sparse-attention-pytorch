@@ -33,32 +33,27 @@ except ImportError:
 # functions
 
 def exists(v):
-    return v is not None
+    pass
 
 def default(v, d):
-    return v if exists(v) else d
+    pass
 
 def at_most_one_of(*bools):
-    return sum([*map(int, bools)]) <= 1
+    pass
 
 # sampling helpers
 
 def log(t, eps = 1e-20):
-    return torch.log(t.clamp(min = eps))
+    pass
 
 def gumbel_noise(t):
-    noise = torch.zeros_like(t).uniform_(0, 1)
-    return -log(-log(noise))
+    pass
 
 def gumbel_sample(t, temperature = 1., dim = -1, keepdim = True):
-    return ((t / max(temperature, 1e-10)) + gumbel_noise(t)).argmax(dim = dim, keepdim = keepdim)
+    pass
 
 def top_k(logits, thres = 0.9):
-    k = ceil((1 - thres) * logits.shape[-1])
-    val, ind = torch.topk(logits, k)
-    probs = torch.full_like(logits, float('-inf'))
-    probs.scatter_(-1, ind, val)
-    return probs
+    pass
 
 # attention
 
@@ -98,44 +93,12 @@ class Attention(Module):
         x
     ):
 
-        x = self.norm(x)
-
-        q = self.to_q(x)
-        k = self.to_k(x)
-        v = self.to_v(x)
-
-        q, k, v = map(self.split_heads, (q, k, v))
-
-        # relative positions
-
-        q, k = self.rotary_embed.rotate_queries_with_cached_keys(q, k)
-
-        # naive gqa
-
-        k, v = tuple(repeat(t, 'b h ... -> b (g h) ...', g = self.heads // self.kv_heads) for t in (k, v))
-
-        # attention branch
-
-        out = F.scaled_dot_product_attention(
-            q, k, v,
-            is_causal = self.causal
-        )
-
-        out = self.merge_heads(out)
-
-        return self.to_out(out)
+        pass
 
 # feedforward
 
 def FeedForward(dim, expansion_factor = 4.):
-    dim_hidden = int(dim * expansion_factor)
-
-    return nn.Sequential(
-        RMSNorm(dim),
-        Linear(dim, dim_hidden),
-        nn.GELU(),
-        Linear(dim_hidden, dim)
-    )
+    pass
 
 # classes
 
@@ -219,37 +182,7 @@ class Transformer(Module):
         filter_thres = 0.9,
         use_cache_kv = False
     ):
-        is_greedy = temperature <= 0.
-        prompt_seq_len, out = prompt.shape[-1], prompt.clone()
-        sample_num_times = max(0, seq_len - prompt_seq_len)
-
-        cache = None
-
-        for ind in tqdm(range(sample_num_times)):
-            is_first = ind == 0
-
-            logits, next_cache = self.forward(
-                out,
-                cache = cache,
-                return_cache = True,
-                disable_flex = True,
-                disable_triton_kernel = not is_first
-            )
-
-            if use_cache_kv:
-                cache = next_cache
-
-            logits = logits[:, -1]
-
-            if is_greedy:
-                sample = logits.argmax(dim = -1, keepdim = True)
-            else:
-                logits = top_k(logits, thres = filter_thres)
-                sample = gumbel_sample(logits, temperature = temperature, dim = -1)
-
-            out = torch.cat((out, sample), dim = -1)
-
-        return out[..., prompt_seq_len:]
+        pass
 
     def forward(
         self,
@@ -260,71 +193,4 @@ class Transformer(Module):
         cache = None,
         return_cache = False
     ):
-        is_inferencing = exists(cache)
-
-        if is_inferencing:
-            disable_flex |= True
-            disable_triton_kernel |= True
-
-        if return_loss:
-            ids, labels = ids[:, :-1], ids[:, 1:]
-
-        seq_len = ids.shape[-1]
-
-        # token embedding
-
-        if is_inferencing:
-            tokens = self.token_emb(ids[:, -1:])
-        else:
-            tokens = self.token_emb(ids)
-
-        # prepare maybe flex attention masks
-
-        attn_kwargs = dict(
-            disable_triton_kernel = disable_triton_kernel
-        )
-
-        if not disable_flex and self.use_flex_sliding_window:
-            attn_kwargs.update(
-                sliding_window_flex_mask = create_sliding_mask(seq_len, self.attn_sliding_window_size, causal = self.causal)
-            )
-
-        if not disable_flex and self.use_flex_fine_selection:
-            attn_kwargs.update(
-                fine_selection_flex_mask = create_fine_mask(seq_len, self.attn_fine_block_size, causal = self.causal)
-            )
-
-        # cache
-
-        cache = default(cache, [])
-        iter_cache = iter(cache)
-
-        next_cache = []
-
-        # layers
-
-        for attn, ff in self.layers:
-
-            attn_out, layer_cache = attn(
-                tokens,
-                cache = next(iter_cache, None),
-                return_cache = True,
-                **attn_kwargs
-            )
-
-            next_cache.append(layer_cache)
-
-            tokens = attn_out + tokens
-            tokens = ff(tokens) + tokens
-
-        embed = self.norm(tokens)
-
-        logits = self.to_logits(embed)
-
-        if not return_loss:
-            if not return_cache:
-                return logits
-
-            return logits, next_cache
-
-        return F.cross_entropy(rearrange(logits, 'b n l -> b l n'), labels)
+        pass
